@@ -1,0 +1,1077 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Logic Circuit Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+  :root{
+    --bg:#0b1020; --panel:#121b36; --panel2:#0e1731; --raise:#17234a;
+    --ink:#eaf0fb; --muted:#93a4c9; --line:#28386180; --lineS:#2b3c66;
+    --teal:#2ee6c6; --amber:#ffb84d; --pink:#ff5d8f; --green:#39d98a; --red:#ff5d6c;
+    --violet:#9d8bff; --blue:#4aa8ff;
+    --head:'Chakra Petch',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'Share Tech Mono',ui-monospace,monospace;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{background:
+      radial-gradient(1200px 600px at 20% -10%, #15224a 0%, transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, #1a1740 0%, transparent 50%),
+      var(--bg);
+    color:var(--ink); font-family:var(--body); margin:0; line-height:1.5;
+    padding-left:max(14px,env(safe-area-inset-left,0px)); padding-right:max(14px,env(safe-area-inset-right,0px));
+    min-height:100vh;}
+  .wrap{max-width:860px; margin:0 auto; padding-block:14px 40px;}
+  h1,h2,h3{font-family:var(--head); margin:0; letter-spacing:.3px; text-wrap:balance}
+  .mono{font-family:var(--mono)}
+  .ov{text-decoration:overline; text-underline-offset:2px}
+
+  /* top bar */
+  .topbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 0 6px}
+  .brand{display:flex; align-items:center; gap:10px; margin-right:auto}
+  .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--blue));
+    display:grid;place-items:center;color:#06121f;font-family:var(--head);font-weight:700;box-shadow:0 0 18px #2ee6c655}
+  .brand b{font-family:var(--head);font-size:17px;letter-spacing:.5px}
+  .brand span{display:block;font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:6px 11px;min-width:64px;text-align:center}
+  .stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .stat .v{font-family:var(--mono);font-size:18px;line-height:1.1}
+  .v.teal{color:var(--teal)} .v.amber{color:var(--amber)} .v.pink{color:var(--pink)}
+  .hearts{letter-spacing:2px;font-size:16px}
+  .btn-ghost{background:var(--panel);border:1px solid var(--lineS);color:var(--ink);border-radius:10px;
+    padding:7px 12px;font-family:var(--head);font-size:13px;cursor:pointer}
+  .btn-ghost:hover{border-color:var(--teal);color:var(--teal)}
+
+  /* progress rail */
+  .rail{height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:4px 0 2px}
+  .rail > i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--blue));width:0;transition:width .4s}
+  .railmeta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:10px}
+
+  /* cards / screens */
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:18px;padding:20px;box-shadow:0 20px 50px -30px #000;}
+  .zonechip{display:inline-flex;align-items:center;gap:8px;font-family:var(--head);font-size:12px;
+    text-transform:uppercase;letter-spacing:1.4px;padding:5px 11px;border-radius:99px;border:1px solid;}
+  .prompt{font-size:18px;margin:14px 0 6px;text-wrap:balance}
+  .sub{color:var(--muted);font-size:13px}
+
+  /* circuit svg */
+  .circuit{width:100%;max-width:360px;height:auto;display:block;margin:12px auto 6px}
+  .circuit .gbody{fill:#0c1836;stroke:var(--teal);stroke-width:2.4;stroke-linejoin:round}
+  .circuit .gline{fill:none;stroke:var(--teal);stroke-width:2.4}
+  .circuit .wire{fill:none;stroke:#7fa8d9;stroke-width:2}
+  .circuit .dot{fill:var(--amber)}
+  .circuit .pin{fill:var(--ink);font:600 13px var(--mono)}
+  .svgbox{background:#0a1430;border:1px solid var(--line);border-radius:14px;padding:8px 6px;margin:10px 0}
+
+  /* options */
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  @media(max-width:520px){.opts{grid-template-columns:1fr}}
+  .opt{display:flex;align-items:center;gap:10px;text-align:left;background:var(--raise);border:1px solid var(--lineS);
+    color:var(--ink);border-radius:13px;padding:13px 14px;font-size:16px;cursor:pointer;transition:.12s;font-family:var(--mono)}
+  .opt:hover{border-color:var(--teal);transform:translateY(-1px)}
+  .opt .idx{width:22px;height:22px;border-radius:7px;background:#0c1836;border:1px solid var(--lineS);
+    display:grid;place-items:center;font:600 12px var(--head);color:var(--muted);flex:none}
+  .opt.correct{border-color:var(--green);background:#123a2b;box-shadow:0 0 0 1px var(--green) inset}
+  .opt.wrong{border-color:var(--red);background:#3a1620;box-shadow:0 0 0 1px var(--red) inset}
+  .opt.disabled{pointer-events:none;opacity:.85}
+
+  /* truth table */
+  table.tt{width:100%;border-collapse:separate;border-spacing:0;margin:12px 0;font-family:var(--mono)}
+  table.tt th,table.tt td{border-bottom:1px solid var(--line);padding:8px;text-align:center}
+  table.tt thead th{background:#0c1836;color:var(--teal);font-size:13px;position:sticky}
+  table.tt th:last-child,table.tt td:last-child{border-left:1px solid var(--lineS)}
+  .cellbtn{width:40px;height:34px;border-radius:9px;border:1px dashed var(--lineS);background:#0c1836;color:var(--ink);
+    font-family:var(--mono);font-size:17px;cursor:pointer}
+  .cellbtn.set{border-style:solid;border-color:var(--teal)}
+  .cellbtn.ok{border-color:var(--green);background:#123a2b;border-style:solid}
+  .cellbtn.bad{border-color:var(--red);background:#3a1620;border-style:solid}
+
+  /* builder */
+  .exprline{min-height:46px;background:#0a1430;border:1px solid var(--lineS);border-radius:12px;padding:10px 12px;
+    font-family:var(--mono);font-size:19px;display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+  .exprline .ph{color:var(--muted)}
+  .pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .key{min-width:44px;padding:11px 13px;border-radius:11px;border:1px solid var(--lineS);background:var(--raise);
+    color:var(--ink);font-family:var(--mono);font-size:17px;cursor:pointer}
+  .key:hover{border-color:var(--teal)}
+  .key.op{color:var(--amber)} .key.fn{color:var(--violet)} .key.ctrl{color:var(--muted);font-family:var(--head);font-size:13px}
+
+  /* feedback */
+  .fb{margin-top:14px;border-radius:13px;padding:13px 15px;border:1px solid;display:none}
+  .fb.show{display:block;animation:pop .25s}
+  .fb.good{background:#0f3326;border-color:var(--green)}
+  .fb.bad{background:#331520;border-color:var(--red)}
+  .fb .h{font-family:var(--head);font-size:15px;margin-bottom:3px}
+  .fb.good .h{color:var(--green)} .fb.bad .h{color:var(--red)}
+  .fb .d{font-size:14px;color:var(--ink)}
+  @keyframes pop{from{transform:scale(.97);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .btn{font-family:var(--head);font-size:15px;border:none;border-radius:12px;padding:12px 20px;cursor:pointer;letter-spacing:.3px}
+  .btn.primary{background:linear-gradient(135deg,var(--teal),var(--blue));color:#06121f;box-shadow:0 10px 24px -12px var(--teal)}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.sec{background:var(--raise);color:var(--ink);border:1px solid var(--lineS)}
+  .btn.sec:hover{border-color:var(--teal)}
+  .btn[disabled]{opacity:.4;pointer-events:none}
+
+  /* map */
+  .map{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+  @media(max-width:520px){.map{grid-template-columns:1fr}}
+  .zone{position:relative;text-align:left;border-radius:16px;padding:16px;cursor:pointer;border:1px solid var(--lineS);
+    background:var(--panel);transition:.15s;overflow:hidden}
+  .zone:hover{transform:translateY(-2px);border-color:var(--z)}
+  .zone .ic{font-size:22px}
+  .zone h3{font-size:16px;margin:8px 0 3px}
+  .zone p{margin:0;font-size:12.5px;color:var(--muted)}
+  .zone .badge{position:absolute;top:12px;right:12px;font-size:11px;font-family:var(--head);padding:3px 8px;border-radius:99px;border:1px solid var(--lineS);color:var(--muted)}
+  .zone.cleared .badge{color:var(--green);border-color:var(--green)}
+  .zone .bar{height:6px;background:var(--panel2);border-radius:99px;margin-top:11px;overflow:hidden}
+  .zone .bar i{display:block;height:100%;background:var(--z);width:0;transition:width .4s}
+  .zone.boss{grid-column:1/-1;background:linear-gradient(120deg,#2a1540,#201a4a);border-color:var(--pink)}
+  .zone.locked{opacity:.5;pointer-events:none}
+
+  /* start / overlays */
+  .hero{text-align:center;padding:26px 18px}
+  .hero .big{font-family:var(--head);font-size:clamp(30px,8vw,52px);line-height:1;letter-spacing:1px;
+    background:linear-gradient(120deg,var(--teal),var(--violet),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .tag{color:var(--muted);margin:10px 0 2px;font-size:15px}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--lineS);border-radius:99px;padding:5px 11px}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:40;background:var(--raise);
+    border:1px solid var(--teal);color:var(--ink);padding:10px 18px;border-radius:12px;font-family:var(--head);
+    box-shadow:0 14px 40px -16px #000;opacity:0;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .conf{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+  .conf i{position:absolute;width:9px;height:14px;border-radius:2px;will-change:transform;top:-20px}
+  .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:18px;line-height:1.7}
+  /* escape room */
+  .erbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .erclock{font-family:var(--mono);font-size:30px;color:var(--teal);letter-spacing:1px;
+    background:#0a1430;border:1px solid var(--lineS);border-radius:11px;padding:2px 14px}
+  .locks{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:19px}
+  .lock{filter:grayscale(1);opacity:.5}
+  .lock.cur{filter:none;opacity:1;animation:pulse 1.2s infinite}
+  .lock.done{filter:none;opacity:1}
+  .ername{font-family:var(--head);font-size:14px;color:var(--muted);letter-spacing:.5px}
+  .hint{background:#1c1840;border:1px solid var(--violet);border-radius:11px;padding:10px 13px;margin-top:6px;font-size:14px;color:var(--ink)}
+  .hint .muted{color:var(--muted)}
+  .zone.escape{grid-column:1/-1;background:linear-gradient(120deg,#0e2a3f,#10273f);border-color:var(--teal)}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+  .hidden{display:none!important}
+  .fade{animation:fade .25s}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+</style>
+
+<div class="conf" id="conf"></div>
+<div class="toast" id="toast"></div>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">⌁</div>
+      <div><b>LOGIC CIRCUIT ARCADE</b><span>AQA 8525 · Boolean logic</span></div>
+    </div>
+    <div class="stat"><div class="k">Score</div><div class="v teal" id="score">0</div></div>
+    <div class="stat"><div class="k">Streak</div><div class="v amber" id="streak">0</div></div>
+    <div class="stat" id="livesStat"><div class="k">Lives</div><div class="v pink hearts" id="lives">♥♥♥</div></div>
+    <button class="btn-ghost" id="homeBtn" title="home">⌂ Home</button>
+    <button class="btn-ghost" id="mapBtn">◉ Map</button>
+    <button class="btn-ghost" id="muteBtn" title="sound">♪</button>
+  </div>
+
+  <div class="rail"><i id="railFill"></i></div>
+  <div class="railmeta"><span id="railLeft">Zones cleared 0 / 4</span><span id="railRight">Best 0</span></div>
+
+  <div id="screen"></div>
+
+  <div class="foot">
+    Keyboard: press <b>1–4</b> to answer · <b>Enter</b> for next.  All questions are generated fresh and marked instantly.<br>
+    NOT · AND · OR · XOR only, up to three inputs ·  <span class="mono">. = AND &nbsp; + = OR &nbsp; ⊕ = XOR &nbsp; <span class="ov">A</span> = NOT</span>
+  </div>
+</div>
+
+<script>
+/* ===================================================================
+   Logic Circuit Arcade — core engine (pure logic, no DOM)
+   AQA GCSE CS 8525 (3.3): NOT, AND, OR, XOR only; up to 3 inputs.
+   Notation: . = AND   + = OR   (+) rendered as ⊕ = XOR   overbar = NOT
+   Works in Node (module.exports) and browser (window.LA).
+   =================================================================== */
+(function (root) {
+  'use strict';
+
+  /* ---------- AST ---------- */
+  const V = (n) => ({ op: 'VAR', n });
+  const NOT = (a) => ({ op: 'NOT', a });
+  const AND = (a, b) => ({ op: 'AND', a, b });
+  const OR = (a, b) => ({ op: 'OR', a, b });
+  const XOR = (a, b) => ({ op: 'XOR', a, b });
+
+  function evalAst(ast, env) {
+    switch (ast.op) {
+      case 'VAR': return env[ast.n] ? 1 : 0;
+      case 'NOT': return evalAst(ast.a, env) ? 0 : 1;
+      case 'AND': return evalAst(ast.a, env) && evalAst(ast.b, env) ? 1 : 0;
+      case 'OR': return evalAst(ast.a, env) || evalAst(ast.b, env) ? 1 : 0;
+      case 'XOR': return evalAst(ast.a, env) !== evalAst(ast.b, env) ? 1 : 0;
+    }
+    throw new Error('bad node ' + ast.op);
+  }
+
+  // variables used, in canonical order A,B,C,...
+  function varsOf(ast, set) {
+    set = set || new Set();
+    if (ast.op === 'VAR') set.add(ast.n);
+    else if (ast.op === 'NOT') varsOf(ast.a, set);
+    else if (ast.a) { varsOf(ast.a, set); varsOf(ast.b, set); }
+    return [...set].sort();
+  }
+
+  function rows(vars) {
+    const n = vars.length, out = [];
+    for (let i = 0; i < (1 << n); i++) {
+      const env = {};
+      for (let b = 0; b < n; b++) env[vars[b]] = (i >> (n - 1 - b)) & 1;
+      out.push(env);
+    }
+    return out;
+  }
+
+  function truthTable(ast, vars) {
+    vars = vars || varsOf(ast);
+    return rows(vars).map((env) => evalAst(ast, env));
+  }
+
+  // logical equivalence over the union of variables
+  function astEqual(a, b) {
+    const vars = [...new Set([...varsOf(a), ...varsOf(b)])].sort();
+    return rows(vars).every((env) => evalAst(a, env) === evalAst(b, env));
+  }
+
+  // signature string for dedupe over a fixed var set
+  function sig(ast, vars) {
+    return truthTable(ast, vars).join('');
+  }
+
+  /* ---------- formatting ---------- */
+  const PREC = { OR: 1, XOR: 2, AND: 3, NOT: 4, VAR: 5 };
+  const SYM = { AND: ' . ', OR: ' + ', XOR: ' ⊕ ' };
+
+  function wrap(childHtml, childOp, parentPrec) {
+    const cp = PREC[childOp];
+    if (childOp === 'VAR' || childOp === 'NOT') return childHtml;
+    if (cp < parentPrec) return '(' + childHtml + ')';
+    if (cp === parentPrec) return childHtml; // same op chains fine
+    return childHtml;
+  }
+
+  function astToHTML(ast) {
+    switch (ast.op) {
+      case 'VAR': return ast.n;
+      case 'NOT': {
+        const inner = ast.a.op === 'VAR' || ast.a.op === 'NOT'
+          ? astToHTML(ast.a)
+          : '(' + astToHTML(ast.a) + ')';
+        return '<span class="ov">' + inner + '</span>';
+      }
+      case 'AND':
+      case 'OR':
+      case 'XOR': {
+        const p = PREC[ast.op];
+        const L = wrap(astToHTML(ast.a), ast.a.op, p);
+        const R = wrap(astToHTML(ast.b), ast.b.op, p);
+        return L + SYM[ast.op] + R;
+      }
+    }
+  }
+
+  // plain ascii (for builder display / debugging)
+  function astToPlain(ast) {
+    switch (ast.op) {
+      case 'VAR': return ast.n;
+      case 'NOT': {
+        const inner = ast.a.op === 'VAR' ? astToPlain(ast.a) : '(' + astToPlain(ast.a) + ')';
+        return 'NOT ' + inner;
+      }
+      default: {
+        const s = { AND: ' . ', OR: ' + ', XOR: ' ⊕ ' }[ast.op];
+        const p = PREC[ast.op];
+        const L = PREC[ast.a.op] < p && ast.a.op !== 'VAR' && ast.a.op !== 'NOT' ? '(' + astToPlain(ast.a) + ')' : astToPlain(ast.a);
+        const R = PREC[ast.b.op] < p && ast.b.op !== 'VAR' && ast.b.op !== 'NOT' ? '(' + astToPlain(ast.b) + ')' : astToPlain(ast.b);
+        return L + s + R;
+      }
+    }
+  }
+
+  /* ---------- parser (for the Build-it mode) ----------
+     Grammar (precedence low->high): OR -> XOR -> AND -> unary
+     unary := 'NOT' unary | '(' expr ')' | VAR
+     Accepts  . + ⊕ ^  and NOT(...)  and bare variables A B C
+  */
+  function tokenize(s) {
+    const t = [];
+    let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (c === ' ') { i++; continue; }
+      if (/[A-Z]/.test(c)) {
+        // NOT keyword or variable
+        if (s.slice(i, i + 3).toUpperCase() === 'NOT' && !/[A-Z]/.test(s[i + 3] || '')) { t.push({ k: 'NOT' }); i += 3; continue; }
+        t.push({ k: 'VAR', v: c }); i++; continue;
+      }
+      if (c === '.') { t.push({ k: 'AND' }); i++; continue; }
+      if (c === '+') { t.push({ k: 'OR' }); i++; continue; }
+      if (c === '⊕' || c === '^') { t.push({ k: 'XOR' }); i++; continue; }
+      if (c === '(') { t.push({ k: 'LP' }); i++; continue; }
+      if (c === ')') { t.push({ k: 'RP' }); i++; continue; }
+      throw new Error('bad char ' + c);
+    }
+    return t;
+  }
+
+  function parse(s) {
+    const t = tokenize(s);
+    let p = 0;
+    const peek = () => t[p];
+    const eat = (k) => { if (!t[p] || t[p].k !== k) throw new Error('expected ' + k); return t[p++]; };
+
+    function parseOr() {
+      let node = parseXor();
+      while (peek() && peek().k === 'OR') { p++; node = OR(node, parseXor()); }
+      return node;
+    }
+    function parseXor() {
+      let node = parseAnd();
+      while (peek() && peek().k === 'XOR') { p++; node = XOR(node, parseAnd()); }
+      return node;
+    }
+    function parseAnd() {
+      let node = parseUnary();
+      while (peek() && peek().k === 'AND') { p++; node = AND(node, parseUnary()); }
+      return node;
+    }
+    function parseUnary() {
+      const tk = peek();
+      if (!tk) throw new Error('unexpected end');
+      if (tk.k === 'NOT') { p++; return NOT(parseUnary()); }
+      if (tk.k === 'LP') { p++; const e = parseOr(); eat('RP'); return e; }
+      if (tk.k === 'VAR') { p++; return V(tk.v); }
+      throw new Error('unexpected ' + tk.k);
+    }
+    const ast = parseOr();
+    if (p !== t.length) throw new Error('trailing tokens');
+    return ast;
+  }
+
+  /* ---------- random helpers ---------- */
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const coin = (p) => Math.random() < (p == null ? 0.5 : p);
+  const GATES = ['AND', 'OR', 'XOR'];
+  const mk = { AND, OR, XOR };
+
+  /* ===================================================================
+     SVG circuit rendering
+     Coordinate schematic: inputs left, gates middle, output right.
+     =================================================================== */
+  const GW = 44, GH = 30;
+
+  function gateShape(type, x, y) {
+    const midy = y + GH / 2;
+    let body = '', out = { x: x + GW, y: midy }, ports;
+    if (type === 'AND') {
+      body = `<path d="M${x} ${y} H${x + GW * 0.5} A${GH / 2} ${GH / 2} 0 0 1 ${x + GW * 0.5} ${y + GH} H${x} Z" class="gbody"/>`;
+      ports = [{ x: x, y: y + GH * 0.27 }, { x: x, y: y + GH * 0.73 }];
+    } else if (type === 'OR') {
+      body = `<path d="M${x} ${y} Q${x + GW * 0.55} ${y} ${x + GW} ${midy} Q${x + GW * 0.55} ${y + GH} ${x} ${y + GH} Q${x + GW * 0.3} ${midy} ${x} ${y} Z" class="gbody"/>`;
+      ports = [{ x: x + 4, y: y + GH * 0.27 }, { x: x + 4, y: y + GH * 0.73 }];
+    } else if (type === 'XOR') {
+      body = `<path d="M${x + 5} ${y} Q${x + GW * 0.6} ${y} ${x + GW + 5} ${midy} Q${x + GW * 0.6} ${y + GH} ${x + 5} ${y + GH} Q${x + GW * 0.35} ${midy} ${x + 5} ${y} Z" class="gbody"/><path d="M${x} ${y} Q${x + GW * 0.3} ${midy} ${x} ${y + GH}" class="gline"/>`;
+      out = { x: x + GW + 5, y: midy };
+      ports = [{ x: x + 9, y: y + GH * 0.27 }, { x: x + 9, y: y + GH * 0.73 }];
+    } else { // NOT
+      body = `<path d="M${x} ${y} L${x} ${y + GH} L${x + GW * 0.7} ${midy} Z" class="gbody"/><circle cx="${x + GW * 0.7 + 4.5}" cy="${midy}" r="4" class="gbody"/>`;
+      out = { x: x + GW * 0.7 + 9, y: midy };
+      ports = [{ x: x, y: midy }];
+    }
+    return { body, out, ports };
+  }
+
+  function wire(a, b) {
+    const mx = Math.round((a.x + b.x) / 2);
+    return `<polyline points="${a.x},${a.y} ${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}" class="wire"/>`;
+  }
+
+  // Build a schematic from declared nodes.
+  // inputs: [{name,y}]  gates: [{id,type,x,y,ins:[ref]}] ref = input name or gate id
+  // out: ref. width/height given.
+  function schematic(inputs, gates, outRef, W, H) {
+    const XIN = 46;
+    let svg = '';
+    const pt = {}; // ref -> source point (its output)
+    inputs.forEach((inp) => {
+      pt[inp.name] = { x: XIN, y: inp.y };
+      svg += `<text x="${XIN - 14}" y="${inp.y + 4}" class="pin">${inp.name}</text>`;
+      svg += `<circle cx="${XIN}" cy="${inp.y}" r="2.4" class="dot"/>`;
+    });
+    const shapes = {};
+    gates.forEach((g) => {
+      const s = gateShape(g.type, g.x, g.y);
+      shapes[g.id] = s; pt[g.id] = s.out;
+    });
+    // wires first (under bodies)
+    gates.forEach((g) => {
+      const s = shapes[g.id];
+      g.ins.forEach((ref, i) => { svg += wire(pt[ref], s.ports[i]); });
+    });
+    // output wire
+    const op = pt[outRef];
+    const Q = { x: W - 26, y: op.y };
+    svg += wire(op, Q);
+    svg += `<circle cx="${Q.x}" cy="${Q.y}" r="2.4" class="dot"/><text x="${Q.x + 8}" y="${Q.y + 4}" class="pin">Q</text>`;
+    // bodies on top
+    gates.forEach((g) => { svg += shapes[g.id].body; });
+    return `<svg viewBox="0 0 ${W} ${H}" class="circuit" xmlns="http://www.w3.org/2000/svg" role="img">${svg}</svg>`;
+  }
+
+  /* ---------- circuit generators (return {ast, svg}) ---------- */
+  function negNode(ref, id, x, y, gates) {
+    gates.push({ id, type: 'NOT', x, y, ins: [ref] });
+    return id;
+  }
+
+  function genCircuit(diff) {
+    diff = diff || 1;
+    const pNeg = diff >= 3 ? 0.6 : diff >= 2 ? 0.42 : 0.28;
+    const pool = diff >= 3
+      ? ['two_pairs', 'ab_c', 'a_bc', 'two_pairs', 'ab_c']
+      : diff >= 2
+        ? ['ab_c', 'a_bc', 'notgate', 'single', 'ab_c']
+        : ['single', 'single', 'notgate', 'ab_c'];
+    const tpl = pick(pool);
+    const W = 360;
+
+    if (tpl === 'single') {
+      const H = 92;
+      const g = pick(GATES);
+      const negA = coin(pNeg), negB = coin(negA ? pNeg * 0.4 : pNeg);
+      const inputs = [{ name: 'A', y: 30 }, { name: 'B', y: 64 }];
+      const gates = [];
+      let ra = 'A', rb = 'B';
+      if (negA) ra = negNode('A', 'na', 92, 16, gates);
+      if (negB) rb = negNode('B', 'nb', 92, 50, gates);
+      gates.push({ id: 'g', type: g, x: 200, y: 32, ins: [ra, rb] });
+      const ast = mk[g](negA ? NOT(V('A')) : V('A'), negB ? NOT(V('B')) : V('B'));
+      return { ast, svg: schematic(inputs, gates, 'g', W, H), vars: ['A', 'B'] };
+    }
+
+    if (tpl === 'notgate') {
+      const H = 92;
+      const g = pick(GATES);
+      const inputs = [{ name: 'A', y: 30 }, { name: 'B', y: 64 }];
+      const gates = [
+        { id: 'g', type: g, x: 150, y: 32, ins: ['A', 'B'] },
+        { id: 'n', type: 'NOT', x: 250, y: 32, ins: ['g'] }
+      ];
+      const ast = NOT(mk[g](V('A'), V('B')));
+      return { ast, svg: schematic(inputs, gates, 'n', W, H), vars: ['A', 'B'] };
+    }
+
+    if (tpl === 'ab_c') {
+      const H = 132;
+      const g1 = pick(GATES), g2 = pick(GATES);
+      const negC = coin(pNeg), negAB = diff >= 3 && coin(0.35);
+      const inputs = [{ name: 'A', y: 28 }, { name: 'B', y: 66 }, { name: 'C', y: 104 }];
+      const gates = [];
+      let ra = 'A';
+      if (negAB) ra = negNode('A', 'na', 92, 14, gates);
+      gates.push({ id: 'g1', type: g1, x: 150, y: 32, ins: [ra, 'B'] });
+      let rc = 'C';
+      if (negC) rc = negNode('C', 'nc', 150, 90, gates);
+      gates.push({ id: 'g2', type: g2, x: 258, y: 60, ins: ['g1', rc] });
+      const ast = mk[g2](mk[g1](negAB ? NOT(V('A')) : V('A'), V('B')), negC ? NOT(V('C')) : V('C'));
+      return { ast, svg: schematic(inputs, gates, 'g2', W, H), vars: ['A', 'B', 'C'] };
+    }
+
+    if (tpl === 'two_pairs') {
+      // Q = g3( g1(A,B) , g2(B,C) )   — shared B (fan-out), hardest tier
+      const H = 150;
+      const g1 = pick(GATES), g2 = pick(GATES), g3 = pick(['OR', 'XOR']);
+      const inputs = [{ name: 'A', y: 24 }, { name: 'B', y: 74 }, { name: 'C', y: 124 }];
+      const gates = [
+        { id: 'g1', type: g1, x: 150, y: 24, ins: ['A', 'B'] },
+        { id: 'g2', type: g2, x: 150, y: 92, ins: ['B', 'C'] },
+        { id: 'g3', type: g3, x: 262, y: 58, ins: ['g1', 'g2'] }
+      ];
+      const ast = mk[g3](mk[g1](V('A'), V('B')), mk[g2](V('B'), V('C')));
+      return { ast, svg: schematic(inputs, gates, 'g3', W, H), vars: ['A', 'B', 'C'] };
+    }
+
+    // a_bc : Q = g2( A|¬A , g1(B,C) )
+    const H = 132;
+    const g1 = pick(GATES), g2 = pick(GATES);
+    const negA = coin(pNeg);
+    const inputs = [{ name: 'A', y: 28 }, { name: 'B', y: 76 }, { name: 'C', y: 110 }];
+    const gates = [{ id: 'g1', type: g1, x: 150, y: 78, ins: ['B', 'C'] }];
+    let ra = 'A';
+    if (negA) ra = negNode('A', 'na', 150, 14, gates);
+    gates.push({ id: 'g2', type: g2, x: 258, y: 44, ins: [ra, 'g1'] });
+    const ast = mk[g2](negA ? NOT(V('A')) : V('A'), mk[g1](V('B'), V('C')));
+    return { ast, svg: schematic(inputs, gates, 'g2', W, H), vars: ['A', 'B', 'C'] };
+  }
+
+  /* ---------- distractors ---------- */
+  function mutate(ast) {
+    // return a shallow-cloned mutated copy
+    const clone = (n) => JSON.parse(JSON.stringify(n));
+    const copy = clone(ast);
+    const nodes = [];
+    (function collect(n) { nodes.push(n); if (n.a) collect(n.a); if (n.b) collect(n.b); })(copy);
+    const choices = [];
+    nodes.forEach((n) => {
+      if (n.op === 'AND' || n.op === 'OR' || n.op === 'XOR') choices.push(() => { n.op = pick(GATES.filter((g) => g !== n.op)); });
+    });
+    // toggle a negation somewhere
+    nodes.forEach((n) => {
+      if (n.op === 'VAR') choices.push(() => { const name = n.n; n.op = 'NOT'; n.a = { op: 'VAR', n: name }; delete n.n; });
+      if (n.op === 'NOT' && n.a.op === 'VAR') choices.push(() => { n.op = 'VAR'; n.n = n.a.n; delete n.a; });
+    });
+    if (!choices.length) return copy;
+    pick(choices)();
+    return copy;
+  }
+
+  function distractors(ast, k) {
+    k = k || 3;
+    const vars = varsOf(ast);
+    const want = new Set([sig(ast, vars)]);
+    const out = [];
+    let tries = 0;
+    while (out.length < k && tries < 60) {
+      tries++;
+      let m = ast;
+      const steps = 1 + (coin(0.4) ? 1 : 0);
+      for (let i = 0; i < steps; i++) m = mutate(m);
+      const s = sig(m, vars);
+      if (!want.has(s)) { want.add(s); out.push(m); }
+    }
+    // pad with random expressions if needed
+    while (out.length < k) {
+      const r = randomExpr(vars);
+      const s = sig(r, vars);
+      if (!want.has(s)) { want.add(s); out.push(r); }
+    }
+    return out;
+  }
+
+  function randomExpr(vars) {
+    const a = V(pick(vars)); let b = V(pick(vars));
+    const na = coin(0.4) ? NOT(a) : a, nb = coin(0.4) ? NOT(b) : b;
+    return mk[pick(GATES)](na, nb);
+  }
+
+  /* ---------- scenario bank ---------- */
+  const SCENARIOS = [
+    { t: 'A cooling fan (Q) turns on when it is hot (H) and the power is on (P).', ast: AND(V('H'), V('P')) },
+    { t: 'A door unlocks (Q) if the correct code (C) is entered or the master key (K) is used.', ast: OR(V('C'), V('K')) },
+    { t: 'A buzzer (Q) sounds unless the battery (B) is charged.', ast: NOT(V('B')) },
+    { t: 'A warning light (Q) shows if exactly one of the two pumps (A, B) is running.', ast: XOR(V('A'), V('B')) },
+    { t: 'An alarm (Q) sounds if the window (W) or the door (D) is opened, but only when the system is armed (A).', ast: AND(OR(V('W'), V('D')), V('A')) },
+    { t: 'Heating (Q) turns on if either mum (M) or dad (F) is home and the temperature is below the set value (T).', ast: AND(OR(V('M'), V('F')), V('T')) },
+    { t: 'A motor (Q) runs if the start button (A) or the auto-timer (B) is pressed and the safety guard (C) is closed.', ast: AND(OR(V('A'), V('B')), V('C')) },
+    { t: 'A security light (Q) comes on when it is dark (D) and either motion (M) or the switch (S) is active.', ast: AND(V('D'), OR(V('M'), V('S'))) },
+    { t: 'A pass (Q) is awarded if the exam (E) is passed and the coursework (C) is completed.', ast: AND(V('E'), V('C')) },
+    { t: 'A fault light (Q) shows if two sensors (A, B) disagree.', ast: XOR(V('A'), V('B')) },
+    { t: 'A gate (Q) opens when a valid card (C) is scanned and either a manager (M) is present or it is opening hours (H).', ast: AND(V('C'), OR(V('M'), V('H'))) },
+    { t: 'A ride (Q) is allowed if the rider is tall enough (T) and either an adult (A) is present or they are supervised (S).', ast: AND(V('T'), OR(V('A'), V('S'))) },
+    { t: 'A tap (Q) runs when the sensor (S) sees hands and the water is not off (W).', ast: AND(V('S'), NOT(V('W'))) },
+    { t: 'A notification (Q) is sent if there is a new message (M) or a new follow (F).', ast: OR(V('M'), V('F')) },
+    { t: 'Air conditioning (Q) runs when the temperature is high (H) and the window is closed (W).', ast: AND(V('H'), V('W')) },
+    { t: 'A printer prints (Q) if paper is loaded (P) and there is no error (E).', ast: AND(V('P'), NOT(V('E'))) },
+    { t: 'A greenhouse vent (Q) opens when it is hot (H) and it is not raining (R).', ast: AND(V('H'), NOT(V('R'))) },
+    { t: 'A checkout discount (Q) applies if the shopper is a member (M) and uses a coupon (C) or there is a sale (S).', ast: AND(V('M'), OR(V('C'), V('S'))) },
+    { t: 'A lift moves (Q) if the doors are closed (D) and a floor button (B) is pressed.', ast: AND(V('D'), V('B')) },
+    { t: 'A firework igniter (Q) fires only if the key (K) is turned and the button (B) is pressed.', ast: AND(V('K'), V('B')) },
+    { t: 'An alarm disarms (Q) if the correct PIN (P) is entered or a fingerprint (F) matches.', ast: OR(V('P'), V('F')) },
+    { t: 'A washing machine starts (Q) if the door is locked (L) and start (S) is pressed.', ast: AND(V('L'), V('S')) },
+    { t: 'A car warning beeps (Q) if the engine is on (E) and the seatbelt is not fastened (S).', ast: AND(V('E'), NOT(V('S'))) },
+    { t: 'Login is allowed (Q) if the password is correct (P) and the account is not locked (L).', ast: AND(V('P'), NOT(V('L'))) },
+    { t: 'A cooling fan boosts (Q) when the CPU is hot (C) or the GPU is hot (G).', ast: OR(V('C'), V('G')) },
+    { t: 'A turnstile opens (Q) if the ticket is valid (T) and the gate is not jammed (J).', ast: AND(V('T'), NOT(V('J'))) },
+    { t: 'A robot arm stops (Q) if an obstacle (O) is detected or the emergency stop (E) is hit.', ast: OR(V('O'), V('E')) },
+    { t: 'A security camera records (Q) if there is motion (M) or manual record (R) is on, and the power is on (P).', ast: AND(OR(V('M'), V('R')), V('P')) },
+    { t: 'A referee flag (Q) is raised if exactly one of the two officials (A, B) signals.', ast: XOR(V('A'), V('B')) },
+    { t: 'A drawbridge raises (Q) if the lever (L) is pulled or there is an emergency (E).', ast: OR(V('L'), V('E')) },
+    { t: 'A door buzzer (Q) sounds if the bell (B) is pressed and it is not muted (M).', ast: AND(V('B'), NOT(V('M'))) },
+    { t: 'A smart light dims (Q) in movie mode (M) or at night (N).', ast: OR(V('M'), V('N')) },
+    { t: 'A fire sprinkler (Q) triggers if smoke (S) is detected and the system is armed (A).', ast: AND(V('S'), V('A')) },
+    { t: 'A kettle switches off (Q) when it boils (B) or is lifted off the base (L).', ast: OR(V('B'), V('L')) }
+  ];
+
+  const KEYWORDS = [
+    { word: 'and', op: 'AND', sym: '.' },
+    { word: 'both', op: 'AND', sym: '.' },
+    { word: 'or', op: 'OR', sym: '+' },
+    { word: 'either', op: 'OR', sym: '+' },
+    { word: 'not', op: 'NOT', sym: 'overbar' },
+    { word: 'unless', op: 'NOT', sym: 'overbar' },
+    { word: 'exactly one', op: 'XOR', sym: '⊕' }
+  ];
+
+  /* ---------- question builders ---------- */
+  // Circuit -> expression (MCQ)
+  function qCircuitToExpr(diff) {
+    const c = genCircuit(diff);
+    const opts = shuffle([{ html: astToHTML(c.ast), correct: true },
+      ...distractors(c.ast, 3).map((d) => ({ html: astToHTML(d), correct: false }))]);
+    return { type: 'c2e', svg: c.svg, options: opts, answer: astToHTML(c.ast), ast: c.ast };
+  }
+
+  // Build the expression for a circuit (free build, equivalence-checked)
+  function qBuild(diff) {
+    const c = genCircuit(diff);
+    return { type: 'build', svg: c.svg, ast: c.ast, vars: c.vars, answer: astToHTML(c.ast) };
+  }
+
+  // Truth table fill
+  function qTruthTable(diff) {
+    diff = diff || 1;
+    let c = genCircuit(diff);
+    if (diff >= 2) { let t = 0; while (c.vars.length < 3 && t++ < 25) c = genCircuit(diff); } // full 3-input (8-row) tables from tier 2
+    const vars = c.vars;
+    return {
+      type: 'tt', ast: c.ast, vars,
+      html: astToHTML(c.ast),
+      rows: rows(vars).map((env) => ({ in: vars.map((v) => env[v]), out: evalAst(c.ast, env) }))
+    };
+  }
+
+  // Single gate: identify or output
+  function qGate(diff) {
+    const type = pick(GATES.concat(['NOT']));
+    if (coin(0.5)) { // identify
+      const s = gateShape(type, 80, 20);
+      const svg = `<svg viewBox="0 0 180 70" class="circuit" xmlns="http://www.w3.org/2000/svg">` +
+        (type === 'NOT'
+          ? `<text x="30" y="39" class="pin">A</text>${wire({ x: 46, y: 35 }, s.ports[0])}`
+          : `<text x="24" y="${20 + GH * 0.27 + 4}" class="pin">A</text><text x="24" y="${20 + GH * 0.73 + 4}" class="pin">B</text>${wire({ x: 40, y: 20 + GH * 0.27 }, s.ports[0])}${wire({ x: 40, y: 20 + GH * 0.73 }, s.ports[1])}`) +
+        `${wire(s.out, { x: 150, y: 35 })}<text x="156" y="39" class="pin">Q</text>${s.body}</svg>`;
+      const opts = shuffle(['AND', 'OR', 'XOR', 'NOT'].map((o) => ({ html: o, correct: o === type })));
+      return { type: 'gate-id', svg, options: opts, answer: type };
+    }
+    // output value
+    if (type === 'NOT') {
+      const a = coin() ? 1 : 0;
+      return { type: 'gate-out', prompt: `A NOT gate has input A = ${a}. What is the output Q?`,
+        options: shuffle([{ html: '0', correct: (a ? 0 : 1) === 0 }, { html: '1', correct: (a ? 0 : 1) === 1 }]),
+        answer: String(a ? 0 : 1) };
+    }
+    const a = coin() ? 1 : 0, b = coin() ? 1 : 0;
+    const out = evalAst(mk[type](V('A'), V('B')), { A: a, B: b });
+    return { type: 'gate-out', prompt: `An ${type} gate has inputs A = ${a} and B = ${b}. What is the output Q?`,
+      options: shuffle([{ html: '0', correct: out === 0 }, { html: '1', correct: out === 1 }]),
+      answer: String(out) };
+  }
+
+  // Scenario -> expression (MCQ)
+  function qScenario() {
+    const s = pick(SCENARIOS);
+    const opts = shuffle([{ html: astToHTML(s.ast), correct: true },
+      ...distractors(s.ast, 3).map((d) => ({ html: astToHTML(d), correct: false }))]);
+    return { type: 'scenario', prompt: s.t, options: opts, answer: astToHTML(s.ast), ast: s.ast };
+  }
+
+  // Keyword -> operator (MCQ)
+  function qKeyword() {
+    const k = pick(KEYWORDS);
+    const opts = shuffle([
+      { html: 'AND&nbsp;&nbsp;( . )', correct: k.op === 'AND' },
+      { html: 'OR&nbsp;&nbsp;( + )', correct: k.op === 'OR' },
+      { html: 'NOT&nbsp;&nbsp;( overbar )', correct: k.op === 'NOT' },
+      { html: 'XOR&nbsp;&nbsp;( ⊕ )', correct: k.op === 'XOR' }
+    ]);
+    return { type: 'keyword', prompt: `In a logic problem, which operator does the word “<b>${k.word}</b>” usually mean?`, options: opts, answer: k.op };
+  }
+
+  const API = {
+    V, NOT, AND, OR, XOR, evalAst, truthTable, varsOf, astEqual, rows,
+    astToHTML, astToPlain, parse, genCircuit, distractors,
+    qCircuitToExpr, qBuild, qTruthTable, qGate, qScenario, qKeyword,
+    SCENARIOS, KEYWORDS, gateShape
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  root.LA = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function(){
+  "use strict";
+  var $=function(s){return document.querySelector(s)}, screen=$("#screen");
+  var ZONES={
+    gate:{name:"Gate Bay", ic:"⎓", color:"#2ee6c6", desc:"Name the gates and read their outputs."},
+    tt:{name:"Truth Table Tower", ic:"▦", color:"#4aa8ff", desc:"Fill the output column, row by row."},
+    expr:{name:"Expression Engine", ic:"∑", color:"#9d8bff", desc:"Turn circuits into Boolean expressions."},
+    logic:{name:"Logic Lab", ic:"✦", color:"#ffb84d", desc:"Turn real-world problems into logic."}
+  };
+  var ORDER=["gate","tt","expr","logic"];
+  var S={score:0,best:+(load("la_best")||0),streak:0,bestStreak:0,lives:3,
+    mode:"start", zone:null, target:6,
+    prog:{gate:0,tt:0,expr:0,logic:0},
+    cleared:{gate:false,tt:false,expr:false,logic:false},
+    q:null, answered:false, exprFlip:0, logicFlip:0, muted:false, started:0, er:null};
+
+  /* ---------- persistence ---------- */
+  function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+  /* ---------- sound ---------- */
+  var ac=null;
+  function beep(freq,dur,type){ if(S.muted)return; try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    var o=ac.createOscillator(),g=ac.createGain(); o.type=type||"triangle"; o.frequency.value=freq;
+    o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.09,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+(dur||.15)); o.start(); o.stop(ac.currentTime+(dur||.15)); }catch(e){} }
+  var good=function(){beep(660,.12);setTimeout(function(){beep(990,.14)},90)};
+  var bad=function(){beep(180,.22,"sawtooth")};
+
+  /* ---------- hud ---------- */
+  function hud(){
+    $("#score").textContent=S.score; $("#streak").textContent=S.streak>1?("×"+streakMult()+"  "+S.streak):S.streak;
+    $("#railRight").textContent="Best "+S.best;
+    var nc=ORDER.filter(function(z){return S.cleared[z]}).length;
+    $("#railLeft").textContent= S.mode==="boss"?"BOSS MODE — survive!": S.mode==="escape"?("ESCAPE ROOM — lock "+Math.min((S.er?S.er.stage:0)+1,5)+" / 5"):("Zones cleared "+nc+" / 4");
+    $("#railFill").style.width= S.mode==="boss"? "100%" : S.mode==="escape"? ((S.er?S.er.stage:0)/ER_STAGES.length*100+"%") : (nc/4*100)+"%";
+    $("#livesStat").style.display = S.mode==="boss"?"":"none";
+    $("#lives").textContent="♥♥♥♡♡♡".slice(3-S.lives,6-S.lives);
+  }
+  function streakMult(){ return S.streak>=6?3:(S.streak>=3?2:1); }
+
+  /* ---------- toast + confetti ---------- */
+  var toastT;
+  function toast(msg){ var t=$("#toast"); t.innerHTML=msg; t.classList.add("show"); clearTimeout(toastT);
+    toastT=setTimeout(function(){t.classList.remove("show")},1600); }
+  function confetti(){ var c=$("#conf"), cols=["#2ee6c6","#ffb84d","#ff5d8f","#9d8bff","#4aa8ff","#39d98a"];
+    for(var i=0;i<80;i++){ (function(){ var e=document.createElement("i");
+      e.style.left=Math.random()*100+"%"; e.style.background=cols[(Math.random()*cols.length)|0];
+      var dx=(Math.random()*2-1)*180, dur=1200+Math.random()*900, rot=Math.random()*720;
+      e.style.transform="translateY(-10px)"; c.appendChild(e);
+      requestAnimationFrame(function(){ e.style.transition="transform "+dur+"ms cubic-bezier(.2,.6,.4,1), opacity "+dur+"ms";
+        e.style.transform="translate("+dx+"px,"+(window.innerHeight+40)+"px) rotate("+rot+"deg)"; e.style.opacity="0"; });
+      setTimeout(function(){e.remove()},dur+80); })(); } }
+
+  /* ---------- generic question fetch ---------- */
+  function dlevel(p){ return p<2?1:(p<4?2:3); }   // difficulty ramps with progress
+  function nextInZone(z){
+    if(z==="gate") return LA.qGate(1);
+    if(z==="tt") return LA.qTruthTable( dlevel(S.prog.tt) );
+    if(z==="expr"){ S.exprFlip^=1; var d=dlevel(S.prog.expr); return S.exprFlip? LA.qCircuitToExpr(d) : LA.qBuild(d); }
+    if(z==="logic"){ S.logicFlip^=1; return S.logicFlip? LA.qScenario() : LA.qKeyword(); }
+  }
+
+  /* ---------- escape room config ---------- */
+  var ER_TIME=720;
+  var ER_STAGES=[
+    {name:"Door Panel",  hint:"AND needs both inputs 1 · OR needs any input 1 · XOR needs the inputs different.", gen:function(){return LA.qGate(2)}},
+    {name:"Server Rack", hint:"Work one row at a time, left to right. Fill any working column before the Q column.", gen:function(){return LA.qTruthTable(2)}},
+    {name:"Relay Grid",  hint:"Label each gate's output first, then combine them. Remember . binds tighter than +.", gen:function(){return LA.qCircuitToExpr(3)}},
+    {name:"Control Desk",hint:"and = AND · or/either = OR · not/unless = NOT · exactly one = XOR.", gen:function(){return LA.qScenario()}},
+    {name:"Master Lock", hint:"Build each gate's output, then join with the final gate. Use NOT( ) and brackets.", gen:function(){return LA.qBuild(3)}}
+  ];
+  function fmt(s){ s=Math.max(0,s|0); return (s/60|0)+":"+("0"+(s%60)).slice(-2); }
+  function clearTimer(){ if(S.er&&S.er.timer){clearInterval(S.er.timer);S.er.timer=null;} }
+  function shuf(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0,t=a[i];a[i]=a[j];a[j]=t; } return a; }
+  function erStage(){ return ER_STAGES[S.er.order[S.er.stage]]; }
+  function nextBoss(){ var z=ORDER[(Math.random()*4)|0]; return nextInZone(z); }
+
+  /* ---------- rendering a question ---------- */
+  function render(){
+    S.answered=false;
+    var q=S.q, head;
+    if(S.mode==="escape"){
+      var locks=ER_STAGES.map(function(st,i){ return '<span class="lock'+(i<S.er.stage?' done':(i===S.er.stage?' cur':''))+'">'+(i<S.er.stage?'🔓':'🔒')+'</span>'; }).join("");
+      head='<div class="erbar"><span class="zonechip" style="color:var(--pink);border-color:#ff5d8f55;background:#ff5d8f14">⏱ Escape Room · Lock '+(S.er.stage+1)+' / 5</span>'
+        +'<span class="erclock" id="erClock">'+fmt(S.er.timeLeft)+'</span></div>'
+        +'<div class="locks">'+locks+'&nbsp;<span class="ername">'+erStage().name+'</span></div>';
+    } else {
+      var Z = S.mode==="boss"?{name:"Boss Mode",ic:"☠",color:"#ff5d8f"}:ZONES[S.zone];
+      head='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+        +'<span class="zonechip" style="color:'+Z.color+';border-color:'+Z.color+'55;background:'+Z.color+'14">'+Z.ic+' '+Z.name+'</span>'
+        + (S.mode==="boss"?'' : '<span class="sub">Clear: '+Math.min(S.prog[S.zone],S.target)+' / '+S.target+'</span>')
+        +'</div>';
+    }
+    var body="";
+    if(q.type==="c2e"||q.type==="scenario"||q.type==="gate-id"||q.type==="gate-out"||q.type==="keyword"){
+      if(q.svg) body+='<div class="svgbox">'+q.svg+'</div>';
+      if(q.type==="c2e") body+='<div class="prompt">Which Boolean expression matches this circuit?</div>';
+      else if(q.type==="gate-id") body+='<div class="prompt">Which logic gate is this?</div>';
+      else if(q.prompt) body+='<div class="prompt">'+q.prompt+'</div>';
+      body+='<div class="opts">'+q.options.map(function(o,i){
+        return '<button class="opt" data-i="'+i+'"><span class="idx">'+(i+1)+'</span><span>'+o.html+'</span></button>';
+      }).join("")+'</div>';
+    } else if(q.type==="tt"){
+      body+='<div class="prompt">Complete the output column for &nbsp;<span class="mono">Q = '+q.html+'</span></div>';
+      body+='<div class="sub">Tap each cell in the <b>Q</b> column to cycle blank → 0 → 1.</div>'+renderTT(q);
+      body+='<div class="actions"><button class="btn primary" id="checkBtn">Check</button></div>';
+    } else if(q.type==="build"){
+      body+='<div class="svgbox">'+q.svg+'</div>';
+      body+='<div class="prompt">Build the Boolean expression for this circuit.</div>';
+      body+='<div class="exprline" id="exprLine"><span class="ph">tap keys to build Q = …</span></div>';
+      body+=renderPalette(q);
+      body+='<div class="actions"><button class="btn primary" id="checkBtn">Check</button>'
+          +'<button class="btn sec" id="bsBtn">⌫</button><button class="btn sec" id="clrBtn">Clear</button></div>';
+    }
+    if(S.mode==="escape") body+='<div class="actions"><button class="btn sec" id="hintBtn">💡 Hint (−30s)</button></div>';
+    body+='<div class="fb" id="fb"></div>';
+    body+='<div class="actions" id="afterAct" style="display:none"><button class="btn primary" id="nextBtn">Next ▸</button>'
+        +'<button class="btn sec" id="mapBtn2">◉ '+(S.mode==="escape"?"Quit":"Zones")+'</button></div>';
+    screen.innerHTML='<div class="card fade">'+head+body+'</div>';
+
+    if(q.options) [].forEach.call(document.querySelectorAll(".opt"),function(b){ b.onclick=function(){ answerMCQ(+b.dataset.i,b) }; });
+    if(q.type==="tt"){ wireTT(); $("#checkBtn").onclick=checkTT; }
+    if(q.type==="build"){ wirePalette(q); $("#checkBtn").onclick=function(){checkBuild(q)}; $("#clrBtn").onclick=function(){BUILD=[];paintExpr()}; $("#bsBtn").onclick=function(){BUILD.pop();paintExpr()}; }
+    var m2=$("#mapBtn2"); if(m2) m2.onclick=openMap;
+    var hb=$("#hintBtn"); if(hb) hb.onclick=erHint;
+    if(S.mode==="escape") updateTimer();
+    hud();
+  }
+
+  /* ---------- MCQ ---------- */
+  function answerMCQ(i,btn){
+    if(S.answered)return; S.answered=true;
+    var q=S.q, correct=q.options[i].correct;
+    [].forEach.call(document.querySelectorAll(".opt"),function(b,bi){ b.classList.add("disabled");
+      if(q.options[bi].correct) b.classList.add("correct"); });
+    if(!correct) btn.classList.add("wrong");
+    resolve(correct, correct? "Nice." : "Not quite.", explain(q));
+  }
+
+  /* ---------- truth table ---------- */
+  function renderTT(q){
+    var h='<div style="overflow-x:auto"><table class="tt"><thead><tr>'
+      + q.vars.map(function(v){return '<th>'+v+'</th>'}).join("")
+      + '<th>Q</th></tr></thead><tbody>';
+    q.rows.forEach(function(r,ri){ h+='<tr>'+ r.in.map(function(x){return '<td>'+x+'</td>'}).join("")
+      + '<td><button class="cellbtn" data-r="'+ri+'" data-v=""></button></td></tr>'; });
+    return h+'</tbody></table></div>';
+  }
+  function wireTT(){ [].forEach.call(document.querySelectorAll(".cellbtn"),function(b){ b.onclick=function(){
+    if(S.answered)return; var v=b.dataset.v; v = v===""?"0":(v==="0"?"1":""); b.dataset.v=v; b.textContent=v;
+    b.classList.toggle("set", v!==""); beep(520,.04); }; }); }
+  function checkTT(){
+    if(S.answered)return;
+    var q=S.q, cells=document.querySelectorAll(".cellbtn"), allRight=true, filled=true;
+    [].forEach.call(cells,function(b,ri){ var v=b.dataset.v; if(v==="")filled=true&&(filled);
+      if(v==="") { allRight=false; } });
+    // require all filled
+    var empty=[].some.call(cells,function(b){return b.dataset.v===""});
+    if(empty){ toast("Fill every Q cell first"); return; }
+    S.answered=true;
+    [].forEach.call(cells,function(b,ri){ var want=String(q.rows[ri].out), got=b.dataset.v;
+      b.classList.remove("set"); b.classList.add(got===want?"ok":"bad"); if(got!==want)allRight=false; });
+    var cb0=$("#checkBtn"); if(cb0)cb0.disabled=true;
+    resolve(allRight, allRight?"All rows correct!":"Some rows are wrong — the correct column is shown.",
+      "Q = "+q.html);
+  }
+
+  /* ---------- builder ---------- */
+  var BUILD=[];
+  function renderPalette(q){
+    var keys=q.vars.map(function(v){return {l:v,ins:v,c:""}})
+      .concat([{l:"·",ins:" . ",c:"op"},{l:"+",ins:" + ",c:"op"},{l:"⊕",ins:" ⊕ ",c:"op"},
+               {l:"NOT(",ins:"NOT(",c:"fn"},{l:")",ins:")",c:"fn"}]);
+    return '<div class="pal">'+keys.map(function(k,i){return '<button class="key '+k.c+'" data-ins="'+k.ins.replace(/"/g,'&quot;')+'">'+k.l+'</button>'}).join("")+'</div>';
+  }
+  function wirePalette(q){ BUILD=[]; paintExpr();
+    [].forEach.call(document.querySelectorAll(".key"),function(b){ b.onclick=function(){ if(S.answered)return;
+      BUILD.push(b.dataset.ins); paintExpr(); beep(600,.04); }; }); }
+  function paintExpr(){ var el=$("#exprLine"); if(!el)return;
+    if(!BUILD.length){ el.innerHTML='<span class="ph">tap keys to build Q = …</span>'; return; }
+    var raw=BUILD.join(""); var html="Q = "+htmlExpr(raw); el.innerHTML=html; }
+  function htmlExpr(raw){ // best-effort pretty render of the raw token string
+    try{ var ast=LA.parse(raw); return LA.astToHTML(ast); }catch(e){ return raw.replace(/</g,"&lt;"); } }
+  function checkBuild(q){
+    if(S.answered)return; var raw=BUILD.join("");
+    var ast; try{ ast=LA.parse(raw); }catch(e){ toast("Not a complete expression — check brackets"); return; }
+    S.answered=true; var eq=LA.astEqual(ast,q.ast);
+    var cb1=$("#checkBtn"); if(cb1)cb1.disabled=true;
+    resolve(eq, eq?"Equivalent — well built!":"Not equivalent to the circuit.", "A correct answer: Q = "+q.answer);
+  }
+
+  /* ---------- explanations ---------- */
+  function explain(q){
+    if(q.type==="c2e") return "The circuit gives &nbsp;<span class='mono'>Q = "+q.answer+"</span>";
+    if(q.type==="scenario") return "<span class='mono'>Q = "+q.answer+"</span>";
+    if(q.type==="gate-id") return "That is the <b>"+q.answer+"</b> gate.";
+    if(q.type==="gate-out") return "Output Q = <b>"+q.answer+"</b>.";
+    if(q.type==="keyword") return "“"+ (q.prompt.match(/“(.+?)”/)||[])[1] +"” maps to <b>"+q.answer+"</b>.";
+    return "";
+  }
+
+  /* ---------- resolve any answer ---------- */
+  function resolve(correct, headline, detail){
+    if(S.mode==="escape") return erResolve(correct,headline,detail);
+    var fb=$("#fb");
+    if(correct){
+      var pts=10*streakMult(); S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak);
+      S.score+=pts; good();
+      fb.className="fb good show"; fb.innerHTML='<div class="h">✓ '+headline+'  +'+pts+(streakMult()>1?'  (×'+streakMult()+' streak)':'')+'</div><div class="d">'+detail+'</div>';
+      if(S.mode!=="boss"){ S.prog[S.zone]++; if(S.prog[S.zone]===S.target && !S.cleared[S.zone]) return clearZone(); }
+    } else {
+      S.streak=0; bad();
+      fb.className="fb bad show"; fb.innerHTML='<div class="h">✗ '+headline+'</div><div class="d">'+detail+'</div>';
+      if(S.mode==="boss"){ S.lives--; if(S.lives<=0){ hud(); return gameOver(); } }
+    }
+    if(S.score>S.best){ S.best=S.score; save("la_best",S.best); }
+    $("#afterAct").style.display="flex"; var nb=$("#nextBtn"); nb.onclick=advance; nb.focus();
+    hud();
+  }
+  function advance(){ S.q = S.mode==="boss"?nextBoss():nextInZone(S.zone); render(); }
+
+  /* ---------- zone clear ---------- */
+  function clearZone(){
+    S.cleared[S.zone]=true; confetti(); good();
+    var nc=ORDER.filter(function(z){return S.cleared[z]}).length;
+    var all=nc===4;
+    var fb=$("#fb"); fb.className="fb good show";
+    fb.innerHTML='<div class="h">★ '+ZONES[S.zone].name+' cleared!</div><div class="d">'
+      +(all?"All four zones done — <b>Boss Mode</b> is unlocked.":"Badge earned. Pick your next zone, or keep practising here.")+'</div>';
+    if(S.score>S.best){S.best=S.score;save("la_best",S.best);}
+    $("#afterAct").style.display="flex";
+    var nb=$("#nextBtn"); nb.textContent= all? "Enter Boss Mode ☠" : "Keep going ▸";
+    nb.onclick= all? startBoss : advance; nb.focus();
+    hud(); toast("★ "+ZONES[S.zone].name+" cleared");
+  }
+
+  /* ---------- map ---------- */
+  function openMap(){
+    clearTimer();
+    S.mode="play";
+    var nc=ORDER.filter(function(z){return S.cleared[z]}).length, bossReady=nc===4, erBest=load("la_ertime");
+    var cards=ORDER.map(function(z){ var Z=ZONES[z], p=Math.min(S.prog[z]/S.target,1);
+      return '<button class="zone'+(S.cleared[z]?' cleared':'')+'" data-z="'+z+'" style="--z:'+Z.color+'">'
+        +'<span class="badge">'+(S.cleared[z]?'★ cleared':(S.prog[z]+' / '+S.target))+'</span>'
+        +'<div class="ic" style="color:'+Z.color+'">'+Z.ic+'</div>'
+        +'<h3>'+Z.name+'</h3><p>'+Z.desc+'</p>'
+        +'<div class="bar"><i style="width:'+(p*100)+'%"></i></div></button>';
+    }).join("");
+    var escape='<button class="zone escape" data-z="escape"><span class="badge">'+(erBest?('best '+fmt(+erBest)):'timed')+'</span>'
+      +'<div class="ic" style="color:var(--teal)">⏱</div><h3>Escape Room — Beat the Clock</h3>'
+      +'<p>Five logic locks, one countdown of '+fmt(ER_TIME)+'. Hints cost time. Can you get out?</p></button>';
+    var boss='<button class="zone boss'+(bossReady?'':' locked')+'" data-z="boss"><span class="badge">'+(bossReady?'unlocked':'clear all 4')+'</span>'
+      +'<div class="ic" style="color:var(--pink)">☠</div><h3>Boss Mode — Mixed Circuits</h3>'
+      +'<p>Random questions from every zone. Three lives. How far can you get?</p></button>';
+    screen.innerHTML='<div class="card fade"><h2 style="margin-bottom:4px">Arcade Map</h2>'
+      +'<p class="sub" style="margin-bottom:12px">Pick a zone to travel to. Your progress is saved as you go.</p>'
+      +'<div class="map">'+cards+escape+boss+'</div></div>';
+    [].forEach.call(document.querySelectorAll(".zone"),function(b){ b.onclick=function(){ var z=b.dataset.z;
+      if(z==="escape"){ startEscape(); return; }
+      if(z==="boss"){ if(bossReady) startBoss(); return; } enterZone(z); }; });
+    hud();
+  }
+
+  function enterZone(z){ clearTimer(); S.mode="play"; S.zone=z; S.q=nextInZone(z); render(); }
+
+  /* ---------- boss ---------- */
+  function startBoss(){ clearTimer(); S.mode="boss"; S.lives=3; S.zone=null; S.q=nextBoss(); render(); toast("☠ Boss Mode — 3 lives"); }
+  function gameOver(){
+    confetti();
+    screen.innerHTML='<div class="card fade hero">'
+      +'<div class="big">GAME OVER</div>'
+      +'<p class="tag">Boss run finished — nice work.</p>'
+      +'<div class="pills"><span class="pill">Score '+S.score+'</span><span class="pill">Best streak ×'+S.bestStreak+'</span><span class="pill">Best ever '+S.best+'</span></div>'
+      +'<div class="actions" style="justify-content:center"><button class="btn primary" id="againBtn">Play Boss again ☠</button>'
+      +'<button class="btn sec" id="mapBtn3">◉ Back to map</button></div></div>';
+    $("#againBtn").onclick=startBoss; $("#mapBtn3").onclick=openMap; hud();
+  }
+
+  /* ---------- escape room ---------- */
+  function startEscape(){
+    clearTimer(); S.mode="escape"; S.zone=null;
+    S.er={stage:0,timeLeft:ER_TIME,hints:0,order:shuf([0,1,2,3,4])};
+    S.er.timer=setInterval(erTick,1000);
+    S.q=erStage().gen(); render();
+    toast("⏱ Escape Room — "+fmt(ER_TIME)+" on the clock");
+  }
+  function erTick(){ if(S.mode!=="escape"||!S.er){clearTimer();return;} S.er.timeLeft--; updateTimer();
+    if(S.er.timeLeft<=0){ clearTimer(); erFail(); } }
+  function updateTimer(){ var el=$("#erClock"); if(el&&S.er){ el.textContent=fmt(S.er.timeLeft);
+    el.style.color = S.er.timeLeft<=60?"var(--red)":(S.er.timeLeft<=120?"var(--amber)":"var(--teal)"); } }
+  function erHint(){ if(S.mode!=="escape"||S.answered)return; var b=$("#hintBtn"); if(!b||b.disabled)return;
+    S.er.hints++; S.er.timeLeft=Math.max(2,S.er.timeLeft-30); updateTimer(); beep(300,.12);
+    b.outerHTML='<div class="hint">💡 '+erStage().hint+' <span class="muted">(−30s)</span></div>'; }
+  function erResolve(correct,headline,detail){
+    var fb=$("#fb"), hb=$("#hintBtn"); if(hb)hb.disabled=true;
+    if(correct){
+      good(); S.score+=15; S.er.stage++;
+      if(S.er.stage>=ER_STAGES.length){ clearTimer(); if(S.score>S.best){S.best=S.score;save("la_best",S.best);} return erSuccess(); }
+      beep(880,.1);
+      fb.className="fb good show"; fb.innerHTML='<div class="h">🔓 Lock '+S.er.stage+' opened!</div><div class="d">'+detail+'</div>';
+      var nb=$("#nextBtn"); nb.textContent="Next lock ▸"; nb.onclick=erNext;
+    } else {
+      bad(); S.er.timeLeft=Math.max(2,S.er.timeLeft-20); updateTimer();
+      fb.className="fb bad show"; fb.innerHTML='<div class="h">✗ '+headline+'  −20s</div><div class="d">'+detail+'</div>';
+      var nb2=$("#nextBtn"); nb2.textContent="Try another ▸"; nb2.onclick=erNext;
+    }
+    if(S.score>S.best){S.best=S.score;save("la_best",S.best);}
+    $("#afterAct").style.display="flex"; $("#nextBtn").focus(); hud();
+  }
+  function erNext(){ if(S.mode!=="escape")return; S.q=erStage().gen(); render(); }
+  function erSuccess(){
+    var used=ER_TIME-S.er.timeLeft, prev=load("la_ertime"), isBest=!prev||used<+prev;
+    if(isBest) save("la_ertime",used);
+    confetti(); setTimeout(confetti,350);
+    screen.innerHTML='<div class="card fade hero">'
+      +'<div class="big" style="background:linear-gradient(120deg,var(--green),var(--teal),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent">ESCAPED!</div>'
+      +'<p class="tag">All five logic locks beaten — the door is open.</p>'
+      +'<div class="pills"><span class="pill">Time '+fmt(used)+'</span><span class="pill">Hints used '+S.er.hints+'</span><span class="pill">'+(isBest?'★ New best time':'Best '+fmt(+prev))+'</span></div>'
+      +'<div class="actions" style="justify-content:center;margin-top:18px"><button class="btn primary" id="erAgain">Run it again ⏱</button>'
+      +'<button class="btn sec" id="erMap">◉ Back to map</button></div></div>';
+    $("#erAgain").onclick=startEscape; $("#erMap").onclick=openMap; hud();
+  }
+  function erFail(){
+    screen.innerHTML='<div class="card fade hero">'
+      +'<div class="big" style="background:linear-gradient(120deg,var(--red),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent">LOCKED IN</div>'
+      +'<p class="tag">Time ran out on lock '+(S.er.stage+1)+' of 5. So close.</p>'
+      +'<div class="pills"><span class="pill">Locks opened '+S.er.stage+' / 5</span><span class="pill">Hints used '+S.er.hints+'</span></div>'
+      +'<div class="actions" style="justify-content:center;margin-top:18px"><button class="btn primary" id="erAgain">Try again ⏱</button>'
+      +'<button class="btn sec" id="erMap">◉ Back to map</button></div></div>';
+    $("#erAgain").onclick=startEscape; $("#erMap").onclick=openMap; hud();
+  }
+
+  /* ---------- start ---------- */
+  function startScreen(){
+    clearTimer(); S.mode="start";
+    screen.innerHTML='<div class="card fade hero">'
+      +'<div class="big">LOGIC CIRCUIT ARCADE</div>'
+      +'<p class="tag">Four zones of Boolean logic. Fresh questions every time, marked instantly.</p>'
+      +'<div class="pills"><span class="pill">⎓ Gates</span><span class="pill">▦ Truth tables</span><span class="pill">∑ Expressions</span><span class="pill">✦ Applying logic</span><span class="pill">⏱ Escape room</span><span class="pill">☠ Boss mode</span></div>'
+      +'<p class="sub" style="max-width:520px;margin:6px auto 0">Clear all four zones to unlock Boss Mode. Build streaks for bonus points. '
+      +'You will be dropped into a random zone to begin — travel anywhere from the map.</p>'
+      +'<div class="actions" style="justify-content:center;margin-top:20px"><button class="btn primary" id="startBtn">▶ Insert coin — Start</button>'
+      +'<button class="btn sec" id="mapBtn4">◉ Choose a zone</button></div>'
+      +'<p class="sub" style="margin-top:14px">Best score so far: <b class="mono">'+S.best+'</b></p></div>';
+    $("#startBtn").onclick=function(){ S.started=Date.now(); var z=ORDER[(Math.random()*4)|0];
+      toast("Dropping you into "+ZONES[z].ic+" "+ZONES[z].name); enterZone(z); };
+    $("#mapBtn4").onclick=openMap;
+    hud();
+  }
+
+  /* ---------- global controls ---------- */
+  $("#homeBtn").onclick=function(){ clearTimer(); startScreen(); };
+  $("#mapBtn").onclick=function(){ if(S.mode==="start"){openMap();} else openMap(); };
+  $("#muteBtn").onclick=function(){ S.muted=!S.muted; $("#muteBtn").textContent=S.muted?"♪̶":"♪"; $("#muteBtn").style.color=S.muted?"var(--muted)":""; if(!S.muted)beep(700,.1); };
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){ var nb=$("#nextBtn"); if(nb&&$("#afterAct").style.display!=="none"){ e.preventDefault(); nb.click(); return; }
+      var sb=$("#startBtn"); if(sb){sb.click();return;} var cb=$("#checkBtn"); if(cb&&!cb.disabled){cb.click();} return; }
+    if(/^[1-4]$/.test(e.key)){ var opt=document.querySelector('.opt[data-i="'+(+e.key-1)+'"]'); if(opt&&!S.answered) opt.click(); }
+  });
+
+  // test seam (harmless): lets automated checks answer deterministically
+  window.__ARC={ curQ:function(){return S.q;}, setBuild:function(r){BUILD=[String(r)];paintExpr();}, state:S };
+
+  startScreen();
+})();
+</script>
+
+</body></html>
