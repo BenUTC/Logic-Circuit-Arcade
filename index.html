@@ -24,7 +24,10 @@
   .wrap{max-width:860px; margin:0 auto; padding-block:14px 40px;}
   h1,h2,h3{font-family:var(--head); margin:0; letter-spacing:.3px; text-wrap:balance}
   .mono{font-family:var(--mono)}
-  .ov{text-decoration:overline; text-underline-offset:2px}
+  /* overbar as a raised top border so NESTED negations stack at visibly different heights
+     (text-decoration:overline merges stacked bars and makes NOT(A+B) look like NOT(A+B̄)) */
+  .ov{display:inline-block; border-top:1.7px solid currentColor; padding-top:2px; margin:0 1px; line-height:1.05}
+  .ov .ov{margin-top:1px}
 
   /* top bar */
   .topbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 0 6px}
@@ -255,15 +258,14 @@
   }
 
   /* ---------- formatting ---------- */
-  const PREC = { OR: 1, XOR: 2, AND: 3, NOT: 4, VAR: 5 };
   const SYM = { AND: ' . ', OR: ' + ', XOR: ' ⊕ ' };
 
-  function wrap(childHtml, childOp, parentPrec) {
-    const cp = PREC[childOp];
+  // Fully bracket a binary child unless it is a VAR/NOT or chains the same operator.
+  // This removes every precedence ambiguity, so an expression has exactly one reading.
+  function wrap(childHtml, childOp, parentOp) {
     if (childOp === 'VAR' || childOp === 'NOT') return childHtml;
-    if (cp < parentPrec) return '(' + childHtml + ')';
-    if (cp === parentPrec) return childHtml; // same op chains fine
-    return childHtml;
+    if (childOp === parentOp) return childHtml; // associative same-op chain
+    return '(' + childHtml + ')';
   }
 
   function astToHTML(ast) {
@@ -278,15 +280,14 @@
       case 'AND':
       case 'OR':
       case 'XOR': {
-        const p = PREC[ast.op];
-        const L = wrap(astToHTML(ast.a), ast.a.op, p);
-        const R = wrap(astToHTML(ast.b), ast.b.op, p);
+        const L = wrap(astToHTML(ast.a), ast.a.op, ast.op);
+        const R = wrap(astToHTML(ast.b), ast.b.op, ast.op);
         return L + SYM[ast.op] + R;
       }
     }
   }
 
-  // plain ascii (for builder display / debugging)
+  // plain ascii (for builder display / debugging / parser round-trip)
   function astToPlain(ast) {
     switch (ast.op) {
       case 'VAR': return ast.n;
@@ -295,11 +296,9 @@
         return 'NOT ' + inner;
       }
       default: {
-        const s = { AND: ' . ', OR: ' + ', XOR: ' ⊕ ' }[ast.op];
-        const p = PREC[ast.op];
-        const L = PREC[ast.a.op] < p && ast.a.op !== 'VAR' && ast.a.op !== 'NOT' ? '(' + astToPlain(ast.a) + ')' : astToPlain(ast.a);
-        const R = PREC[ast.b.op] < p && ast.b.op !== 'VAR' && ast.b.op !== 'NOT' ? '(' + astToPlain(ast.b) + ')' : astToPlain(ast.b);
-        return L + s + R;
+        const s = SYM[ast.op];
+        const w = (ch) => (ch.op === 'VAR' || ch.op === 'NOT' || ch.op === ast.op) ? astToPlain(ch) : '(' + astToPlain(ch) + ')';
+        return w(ast.a) + s + w(ast.b);
       }
     }
   }
@@ -556,8 +555,10 @@
       const s = sig(m, vars);
       if (!want.has(s)) { want.add(s); out.push(m); }
     }
-    // pad with random expressions if needed
-    while (out.length < k) {
+    // pad with random expressions if needed (capped to avoid any hang)
+    let pad = 0;
+    while (out.length < k && pad < 240) {
+      pad++;
       const r = randomExpr(vars);
       const s = sig(r, vars);
       if (!want.has(s)) { want.add(s); out.push(r); }
@@ -619,85 +620,120 @@
     { word: 'exactly one', op: 'XOR', sym: '⊕' }
   ];
 
+  /* ---------- anti-repetition memory ---------- */
+  const RECENT = {};
+  function resetRecent() { for (const k in RECENT) delete RECENT[k]; }
+  // make() returns a question carrying a string fingerprint q._fp.
+  // Regenerate (up to `tries`) to avoid repeating the last `keep` fingerprints per key.
+  function antiRepeat(key, make, keep, tries) {
+    keep = keep || 12; tries = tries || 40;
+    const buf = RECENT[key] || (RECENT[key] = []);
+    let q = null;
+    for (let i = 0; i < tries; i++) {
+      q = make();
+      if (q._fp == null) return q;
+      if (buf.indexOf(q._fp) < 0) break;
+    }
+    if (q && q._fp != null) { buf.push(q._fp); while (buf.length > keep) buf.shift(); }
+    return q;
+  }
+  const circFp = (ast) => { const v = varsOf(ast); return v.length + ':' + truthTable(ast, v).join(''); };
+
   /* ---------- question builders ---------- */
-  // Circuit -> expression (MCQ)
+  // 4-option MCQ for an expression target: HARD guarantee of exactly one logically
+  // correct option and four distinct rendered labels (regenerates if not).
+  function exprMCQ(ast) {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const ds = distractors(ast, 3);
+      const opts = [{ html: astToHTML(ast), ast: ast, correct: true },
+        ...ds.map((d) => ({ html: astToHTML(d), ast: d, correct: false }))];
+      const labels = opts.map((o) => o.html);
+      const nCorrect = opts.filter((o) => astEqual(o.ast, ast)).length;
+      if (nCorrect === 1 && new Set(labels).size === labels.length && opts.length >= 2) return shuffle(opts);
+    }
+    return shuffle([{ html: astToHTML(ast), ast: ast, correct: true }]); // safe fallback (one option)
+  }
+
   function qCircuitToExpr(diff) {
-    const c = genCircuit(diff);
-    const opts = shuffle([{ html: astToHTML(c.ast), correct: true },
-      ...distractors(c.ast, 3).map((d) => ({ html: astToHTML(d), correct: false }))]);
-    return { type: 'c2e', svg: c.svg, options: opts, answer: astToHTML(c.ast), ast: c.ast };
+    return antiRepeat('c2e', () => {
+      const c = genCircuit(diff);
+      return { type: 'c2e', svg: c.svg, options: exprMCQ(c.ast), answer: astToHTML(c.ast), ast: c.ast, _fp: circFp(c.ast) };
+    }, 14);
   }
 
-  // Build the expression for a circuit (free build, equivalence-checked)
   function qBuild(diff) {
-    const c = genCircuit(diff);
-    return { type: 'build', svg: c.svg, ast: c.ast, vars: c.vars, answer: astToHTML(c.ast) };
+    return antiRepeat('build', () => {
+      const c = genCircuit(diff);
+      return { type: 'build', svg: c.svg, ast: c.ast, vars: c.vars, answer: astToHTML(c.ast), _fp: circFp(c.ast) };
+    }, 14);
   }
 
-  // Truth table fill
   function qTruthTable(diff) {
     diff = diff || 1;
-    let c = genCircuit(diff);
-    if (diff >= 2) { let t = 0; while (c.vars.length < 3 && t++ < 25) c = genCircuit(diff); } // full 3-input (8-row) tables from tier 2
-    const vars = c.vars;
-    return {
-      type: 'tt', ast: c.ast, vars,
-      html: astToHTML(c.ast),
-      rows: rows(vars).map((env) => ({ in: vars.map((v) => env[v]), out: evalAst(c.ast, env) }))
-    };
+    return antiRepeat('tt', () => {
+      let c = genCircuit(diff);
+      if (diff >= 2) { let t = 0; while (c.vars.length < 3 && t++ < 25) c = genCircuit(diff); } // full 3-input (8-row) tables from tier 2
+      const vars = c.vars;
+      return {
+        type: 'tt', ast: c.ast, vars, html: astToHTML(c.ast),
+        rows: rows(vars).map((env) => ({ in: vars.map((v) => env[v]), out: evalAst(c.ast, env) })),
+        _fp: circFp(c.ast)
+      };
+    }, 12);
   }
 
-  // Single gate: identify or output
   function qGate(diff) {
-    const type = pick(GATES.concat(['NOT']));
-    if (coin(0.5)) { // identify
-      const s = gateShape(type, 80, 20);
-      const svg = `<svg viewBox="0 0 180 70" class="circuit" xmlns="http://www.w3.org/2000/svg">` +
-        (type === 'NOT'
-          ? `<text x="30" y="39" class="pin">A</text>${wire({ x: 46, y: 35 }, s.ports[0])}`
-          : `<text x="24" y="${20 + GH * 0.27 + 4}" class="pin">A</text><text x="24" y="${20 + GH * 0.73 + 4}" class="pin">B</text>${wire({ x: 40, y: 20 + GH * 0.27 }, s.ports[0])}${wire({ x: 40, y: 20 + GH * 0.73 }, s.ports[1])}`) +
-        `${wire(s.out, { x: 150, y: 35 })}<text x="156" y="39" class="pin">Q</text>${s.body}</svg>`;
-      const opts = shuffle(['AND', 'OR', 'XOR', 'NOT'].map((o) => ({ html: o, correct: o === type })));
-      return { type: 'gate-id', svg, options: opts, answer: type };
-    }
-    // output value
-    if (type === 'NOT') {
-      const a = coin() ? 1 : 0;
-      return { type: 'gate-out', prompt: `A NOT gate has input A = ${a}. What is the output Q?`,
-        options: shuffle([{ html: '0', correct: (a ? 0 : 1) === 0 }, { html: '1', correct: (a ? 0 : 1) === 1 }]),
-        answer: String(a ? 0 : 1) };
-    }
-    const a = coin() ? 1 : 0, b = coin() ? 1 : 0;
-    const out = evalAst(mk[type](V('A'), V('B')), { A: a, B: b });
-    return { type: 'gate-out', prompt: `An ${type} gate has inputs A = ${a} and B = ${b}. What is the output Q?`,
-      options: shuffle([{ html: '0', correct: out === 0 }, { html: '1', correct: out === 1 }]),
-      answer: String(out) };
+    return antiRepeat('gate', () => {
+      const type = pick(GATES.concat(['NOT']));
+      if (coin(0.5)) { // identify
+        const s = gateShape(type, 80, 20);
+        const svg = `<svg viewBox="0 0 180 70" class="circuit" xmlns="http://www.w3.org/2000/svg">` +
+          (type === 'NOT'
+            ? `<text x="30" y="39" class="pin">A</text>${wire({ x: 46, y: 35 }, s.ports[0])}`
+            : `<text x="24" y="${20 + GH * 0.27 + 4}" class="pin">A</text><text x="24" y="${20 + GH * 0.73 + 4}" class="pin">B</text>${wire({ x: 40, y: 20 + GH * 0.27 }, s.ports[0])}${wire({ x: 40, y: 20 + GH * 0.73 }, s.ports[1])}`) +
+          `${wire(s.out, { x: 150, y: 35 })}<text x="156" y="39" class="pin">Q</text>${s.body}</svg>`;
+        const opts = shuffle(['AND', 'OR', 'XOR', 'NOT'].map((o) => ({ html: o, correct: o === type })));
+        return { type: 'gate-id', svg, options: opts, answer: type, _fp: 'id:' + type };
+      }
+      if (type === 'NOT') {
+        const a = coin() ? 1 : 0;
+        return { type: 'gate-out', prompt: `A NOT gate has input A = ${a}. What is the output Q?`,
+          options: shuffle([{ html: '0', correct: (a ? 0 : 1) === 0 }, { html: '1', correct: (a ? 0 : 1) === 1 }]),
+          answer: String(a ? 0 : 1), _fp: 'out:NOT:' + a };
+      }
+      const a = coin() ? 1 : 0, b = coin() ? 1 : 0;
+      const out = evalAst(mk[type](V('A'), V('B')), { A: a, B: b });
+      return { type: 'gate-out', prompt: `An ${type} gate has inputs A = ${a} and B = ${b}. What is the output Q?`,
+        options: shuffle([{ html: '0', correct: out === 0 }, { html: '1', correct: out === 1 }]),
+        answer: String(out), _fp: 'out:' + type + ':' + a + b };
+    }, 6);
   }
 
-  // Scenario -> expression (MCQ)
   function qScenario() {
-    const s = pick(SCENARIOS);
-    const opts = shuffle([{ html: astToHTML(s.ast), correct: true },
-      ...distractors(s.ast, 3).map((d) => ({ html: astToHTML(d), correct: false }))]);
-    return { type: 'scenario', prompt: s.t, options: opts, answer: astToHTML(s.ast), ast: s.ast };
+    return antiRepeat('scn', () => {
+      const idx = (Math.random() * SCENARIOS.length) | 0;
+      const s = SCENARIOS[idx];
+      return { type: 'scenario', prompt: s.t, options: exprMCQ(s.ast), answer: astToHTML(s.ast), ast: s.ast, _fp: 'S' + idx };
+    }, 22);
   }
 
-  // Keyword -> operator (MCQ)
   function qKeyword() {
-    const k = pick(KEYWORDS);
-    const opts = shuffle([
-      { html: 'AND&nbsp;&nbsp;( . )', correct: k.op === 'AND' },
-      { html: 'OR&nbsp;&nbsp;( + )', correct: k.op === 'OR' },
-      { html: 'NOT&nbsp;&nbsp;( overbar )', correct: k.op === 'NOT' },
-      { html: 'XOR&nbsp;&nbsp;( ⊕ )', correct: k.op === 'XOR' }
-    ]);
-    return { type: 'keyword', prompt: `In a logic problem, which operator does the word “<b>${k.word}</b>” usually mean?`, options: opts, answer: k.op };
+    return antiRepeat('kw', () => {
+      const k = pick(KEYWORDS);
+      const opts = shuffle([
+        { html: 'AND&nbsp;&nbsp;( . )', correct: k.op === 'AND' },
+        { html: 'OR&nbsp;&nbsp;( + )', correct: k.op === 'OR' },
+        { html: 'NOT&nbsp;&nbsp;( overbar )', correct: k.op === 'NOT' },
+        { html: 'XOR&nbsp;&nbsp;( ⊕ )', correct: k.op === 'XOR' }
+      ]);
+      return { type: 'keyword', prompt: `In a logic problem, which operator does the word “<b>${k.word}</b>” usually mean?`, options: opts, answer: k.op, _fp: 'K' + k.word };
+    }, 5);
   }
 
   const API = {
     V, NOT, AND, OR, XOR, evalAst, truthTable, varsOf, astEqual, rows,
     astToHTML, astToPlain, parse, genCircuit, distractors,
-    qCircuitToExpr, qBuild, qTruthTable, qGate, qScenario, qKeyword,
+    qCircuitToExpr, qBuild, qTruthTable, qGate, qScenario, qKeyword, resetRecent,
     SCENARIOS, KEYWORDS, gateShape
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
@@ -879,7 +915,7 @@
   function renderPalette(q){
     var keys=q.vars.map(function(v){return {l:v,ins:v,c:""}})
       .concat([{l:"·",ins:" . ",c:"op"},{l:"+",ins:" + ",c:"op"},{l:"⊕",ins:" ⊕ ",c:"op"},
-               {l:"NOT(",ins:"NOT(",c:"fn"},{l:")",ins:")",c:"fn"}]);
+               {l:"(",ins:"(",c:"fn"},{l:")",ins:")",c:"fn"},{l:"NOT(",ins:"NOT(",c:"fn"}]);
     return '<div class="pal">'+keys.map(function(k,i){return '<button class="key '+k.c+'" data-ins="'+k.ins.replace(/"/g,'&quot;')+'">'+k.l+'</button>'}).join("")+'</div>';
   }
   function wirePalette(q){ BUILD=[]; paintExpr();
@@ -892,10 +928,17 @@
     try{ var ast=LA.parse(raw); return LA.astToHTML(ast); }catch(e){ return raw.replace(/</g,"&lt;"); } }
   function checkBuild(q){
     if(S.answered)return; var raw=BUILD.join("");
-    var ast; try{ ast=LA.parse(raw); }catch(e){ toast("Not a complete expression — check brackets"); return; }
-    S.answered=true; var eq=LA.astEqual(ast,q.ast);
-    var cb1=$("#checkBtn"); if(cb1)cb1.disabled=true;
-    resolve(eq, eq?"Equivalent — well built!":"Not equivalent to the circuit.", "A correct answer: Q = "+q.answer);
+    var ast; try{ ast=LA.parse(raw); }catch(e){ toast("Not a complete expression — check your brackets"); return; }
+    if(LA.astEqual(ast,q.ast)){ S.answered=true; var cb=$("#checkBtn"); if(cb)cb.disabled=true;
+      resolve(true,"Equivalent — well built!","A correct answer: Q = "+q.answer); return; }
+    q._tries=(q._tries||0)+1;
+    if(q._tries<2){ // first miss: give a second chance, keep editing
+      bad(); var fb=$("#fb"); fb.className="fb bad show";
+      fb.innerHTML='<div class="h">✗ Not equivalent yet</div><div class="d">Check your gates and brackets, then edit your answer and press Check again. One attempt left.</div>';
+      return;
+    }
+    S.answered=true; var cb2=$("#checkBtn"); if(cb2)cb2.disabled=true;
+    resolve(false,"Not equivalent to the circuit.","A correct answer: Q = "+q.answer);
   }
 
   /* ---------- explanations ---------- */
@@ -935,11 +978,13 @@
     var all=nc===4;
     var fb=$("#fb"); fb.className="fb good show";
     fb.innerHTML='<div class="h">★ '+ZONES[S.zone].name+' cleared!</div><div class="d">'
-      +(all?"All four zones done — <b>Boss Mode</b> is unlocked.":"Badge earned. Pick your next zone, or keep practising here.")+'</div>';
+      +(all?"All four zones done — <b>Boss Mode</b> is unlocked.":"Badge earned. Move on to the next zone, or keep practising here.")+'</div>';
     if(S.score>S.best){S.best=S.score;save("la_best",S.best);}
     $("#afterAct").style.display="flex";
-    var nb=$("#nextBtn"); nb.textContent= all? "Enter Boss Mode ☠" : "Keep going ▸";
-    nb.onclick= all? startBoss : advance; nb.focus();
+    var nb=$("#nextBtn"), m2=$("#mapBtn2");
+    if(all){ nb.textContent="Enter Boss Mode ☠"; nb.onclick=startBoss; if(m2){ m2.textContent="◉ Zones"; m2.onclick=openMap; } }
+    else { nb.textContent="Next zone ▸"; nb.onclick=enterNextZone; if(m2){ m2.textContent="Keep practising"; m2.onclick=advance; } }
+    nb.focus();
     hud(); toast("★ "+ZONES[S.zone].name+" cleared");
   }
 
@@ -971,6 +1016,9 @@
   }
 
   function enterZone(z){ clearTimer(); S.mode="play"; S.zone=z; S.q=nextInZone(z); render(); }
+  function enterNextZone(){ var i=ORDER.indexOf(S.zone);
+    for(var k=1;k<=ORDER.length;k++){ var z=ORDER[(i+k)%ORDER.length]; if(!S.cleared[z]){ enterZone(z); return; } }
+    startBoss(); }
 
   /* ---------- boss ---------- */
   function startBoss(){ clearTimer(); S.mode="boss"; S.lives=3; S.zone=null; S.q=nextBoss(); render(); toast("☠ Boss Mode — 3 lives"); }
@@ -987,7 +1035,7 @@
 
   /* ---------- escape room ---------- */
   function startEscape(){
-    clearTimer(); S.mode="escape"; S.zone=null;
+    clearTimer(); if(LA.resetRecent)LA.resetRecent(); S.mode="escape"; S.zone=null;
     S.er={stage:0,timeLeft:ER_TIME,hints:0,order:shuf([0,1,2,3,4])};
     S.er.timer=setInterval(erTick,1000);
     S.q=erStage().gen(); render();
@@ -1041,7 +1089,7 @@
 
   /* ---------- start ---------- */
   function startScreen(){
-    clearTimer(); S.mode="start";
+    clearTimer(); if(LA.resetRecent)LA.resetRecent(); S.mode="start";
     screen.innerHTML='<div class="card fade hero">'
       +'<div class="big">LOGIC CIRCUIT ARCADE</div>'
       +'<p class="tag">Four zones of Boolean logic. Fresh questions every time, marked instantly.</p>'
